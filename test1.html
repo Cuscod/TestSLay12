@@ -1,0 +1,2068 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SlayMRKT - Безопасные P2P сделки</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+            min-height: 600px;
+        }
+        
+        .page {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+        }
+        
+        .page.active {
+            display: flex;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+        
+        .back-button {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-button:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .back-button.visible {
+            display: flex;
+        }
+        
+        .app-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .app-subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .balance-widget {
+            background: white;
+            margin: 15px;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            text-align: center;
+            color: #333;
+        }
+        
+        .balance-amount {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+        
+        .wallet-selector {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .wallet-selector:hover {
+            background: #e9ecef;
+        }
+        
+        .menu-buttons {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            flex-grow: 1;
+        }
+        
+        .content-area {
+            padding: 20px;
+            flex-grow: 1;
+            overflow-y: auto;
+            max-height: 500px;
+        }
+        
+        .menu-button {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            padding: 20px 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .menu-button:hover {
+            transform: translateY(-5px);
+            border-color: #667eea;
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.2);
+        }
+        
+        .menu-button.primary {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+        }
+        
+        .button-icon {
+            font-size: 28px;
+            color: #667eea;
+        }
+        
+        .button-text {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .button-subtext {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .footer {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+            flex-shrink: 0;
+        }
+        
+        .footer-button {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 15px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .footer-button:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        .status-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(255,255,255,0.2);
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        /* Страница создания сделки */
+        .create-deal-step {
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .create-deal-step.active {
+            display: flex;
+        }
+        
+        .step-header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .step-title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .step-subtitle {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .deal-type-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .deal-type-button {
+            flex: 1;
+            padding: 20px 15px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 15px;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .deal-type-button:hover {
+            border-color: #667eea;
+        }
+        
+        .deal-type-button.active {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+        }
+        
+        .deal-type-icon {
+            font-size: 32px;
+            color: #667eea;
+        }
+        
+        .deal-type-name {
+            font-size: 16px;
+            color: #333;
+        }
+        
+        .deal-type-desc {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .form-label.required::after {
+            content: " *";
+            color: #ef4444;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .form-textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 100px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .form-select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .form-select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .form-note {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        
+        .commission-selector {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .commission-option {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .commission-option:hover {
+            border-color: #667eea;
+        }
+        
+        .commission-option.active {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+        
+        .form-button {
+            flex: 1;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+        
+        .form-button.primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .form-button.secondary {
+            background: #f8f9fa;
+            color: #333;
+            border: 2px solid #e0e0e0;
+        }
+        
+        .form-button:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        
+        /* Страница успешного создания сделки */
+        .success-card {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        
+        .success-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        
+        .success-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .success-subtitle {
+            font-size: 16px;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+        
+        .deal-link-container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+        }
+        
+        .deal-link-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .deal-link-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .deal-link {
+            flex-grow: 1;
+            padding: 12px 15px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        
+        .deal-code {
+            font-family: monospace;
+            font-size: 24px;
+            font-weight: bold;
+            color: #10b981;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f0fdf4;
+            border-radius: 10px;
+            letter-spacing: 2px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .action-button {
+            flex: 1;
+            padding: 18px;
+            border: none;
+            border-radius: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .action-button.primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .action-button.secondary {
+            background: #10b981;
+            color: white;
+        }
+        
+        .action-button:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        
+        /* Страница сделки */
+        .deal-info-card {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+        }
+        
+        .deal-title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .deal-meta {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .deal-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .deal-amount {
+            font-size: 32px;
+            font-weight: bold;
+            color: #10b981;
+            text-align: center;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f0fdf4;
+            border-radius: 15px;
+        }
+        
+        .deal-details {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .deal-details-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .deal-details-content {
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .deal-steps {
+            margin-bottom: 30px;
+        }
+        
+        .deal-step {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 20px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .deal-step.active {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea08 0%, #764ba208 100%);
+        }
+        
+        .deal-step.completed {
+            border-color: #10b981;
+            background: linear-gradient(135deg, #10b98108 0%, #05966908 100%);
+        }
+        
+        .step-indicator {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        
+        .deal-step.active .step-indicator {
+            background: #667eea;
+            color: white;
+        }
+        
+        .deal-step.completed .step-indicator {
+            background: #10b981;
+            color: white;
+        }
+        
+        .deal-step:not(.active):not(.completed) .step-indicator {
+            background: #e0e0e0;
+            color: #666;
+        }
+        
+        .step-content {
+            flex-grow: 1;
+        }
+        
+        .step-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .step-description {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .step-status {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        
+        .deal-step.active .step-status {
+            background: #667eea;
+            color: white;
+        }
+        
+        .deal-step.completed .step-status {
+            background: #10b981;
+            color: white;
+        }
+        
+        .deal-step:not(.active):not(.completed) .step-status {
+            background: #e0e0e0;
+            color: #666;
+        }
+        
+        .step-check {
+            font-size: 24px;
+            color: #10b981;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .deal-step.completed .step-check {
+            opacity: 1;
+        }
+        
+        .deal-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .deal-button {
+            flex: 1;
+            padding: 18px;
+            border: none;
+            border-radius: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .deal-button.primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .deal-button.success {
+            background: #10b981;
+            color: white;
+        }
+        
+        .deal-button.disabled {
+            background: #e0e0e0;
+            color: #666;
+            cursor: not-allowed;
+        }
+        
+        .deal-button:hover:not(.disabled) {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        
+        /* Страница информации о Telegram боте */
+        .telegram-bot-page .content-area {
+            padding: 0;
+        }
+        
+        .telegram-bot-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #0088cc 0%, #0055cc 100%);
+            text-align: center;
+            border-bottom: 1px solid #e0e0e0;
+            color: white;
+        }
+        
+        .telegram-bot-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .telegram-bot-subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        /* Рейтинг сделки */
+        .rating-container {
+            text-align: center;
+            padding: 30px 20px;
+        }
+        
+        .rating-title {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .rating-stars {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .rating-star {
+            font-size: 40px;
+            color: #e0e0e0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .rating-star:hover,
+        .rating-star.active {
+            color: #f59e0b;
+            transform: scale(1.2);
+        }
+        
+        .rating-feedback {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 80px;
+            margin-bottom: 20px;
+        }
+        
+        /* Уведомления */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+            font-weight: 500;
+            max-width: 300px;
+            opacity: 0;
+            transform: translateX(100%);
+        }
+        
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        
+        .notification.error {
+            background: #ef4444;
+        }
+        
+        .notification.warning {
+            background: #f59e0b;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        @media (max-width: 480px) {
+            .menu-buttons {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            
+            .deal-type-selector {
+                flex-direction: column;
+            }
+            
+            .action-buttons,
+            .deal-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Главная страница -->
+        <div class="page active" id="main-page">
+            <div class="header">
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    <span class="status-text">Гарант онлайн</span>
+                </div>
+                <div class="app-title">SlayMRKT</div>
+                <div class="app-subtitle">Безопасные P2P сделки</div>
+            </div>
+            
+            <div class="balance-widget">
+                <div>Ваш баланс</div>
+                <div class="balance-amount" id="current-balance">2,450 ₽</div>
+                <div class="wallet-selector" onclick="openWalletsPage()">
+                    <span id="current-wallet-name">Основной кошелёк</span>
+                    <span>▼</span>
+                </div>
+            </div>
+            
+            <div class="menu-buttons">
+                <div class="menu-button primary" onclick="startCreateDeal()">
+                    <div class="button-icon">+</div>
+                    <div class="button-text">Создать сделку</div>
+                    <div class="button-subtext">Начать новую P2P сделку</div>
+                </div>
+                
+                <div class="menu-button" onclick="openActiveDeals()">
+                    <div class="button-icon">📋</div>
+                    <div class="button-text">Активные сделки</div>
+                    <div class="button-subtext">Мои текущие сделки</div>
+                </div>
+                
+                <div class="menu-button" onclick="openHistory()">
+                    <div class="button-icon">📊</div>
+                    <div class="button-text">История сделок</div>
+                    <div class="button-subtext">Мои завершённые сделки</div>
+                </div>
+                
+                <div class="menu-button" onclick="openWalletsPage()">
+                    <div class="button-icon">💰</div>
+                    <div class="button-text">Выбор кошелька</div>
+                    <div class="button-subtext">Управление счетами</div>
+                </div>
+                
+                <div class="menu-button" onclick="openReferralPage()">
+                    <div class="button-icon">👥</div>
+                    <div class="button-text">Реферальная программа</div>
+                    <div class="button-subtext">Зарабатывайте 2% с рефералов</div>
+                </div>
+                
+                <div class="menu-button" onclick="openTelegramBot()">
+                    <div class="button-icon">🤖</div>
+                    <div class="button-text">Telegram бот</div>
+                    <div class="button-subtext">Управление сделками в Telegram</div>
+                </div>
+            </div>
+            
+            <div class="footer">
+                <div class="footer-button" onclick="contactSupport()">
+                    <span>💬</span>
+                    <span>Поддержка</span>
+                </div>
+                <div class="footer-button" onclick="openSafety()">
+                    <span>🛡️</span>
+                    <span>Безопасность</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Страница создания сделки -->
+        <div class="page" id="create-deal-page">
+            <div class="header">
+                <button class="back-button" onclick="exitCreateDealPage()">←</button>
+                <div class="app-title">Создать сделку</div>
+                <div class="app-subtitle" id="create-deal-subtitle">Шаг 1 из 3</div>
+            </div>
+            
+            <div class="content-area">
+                <!-- Шаг 1: Тип сделки -->
+                <div class="create-deal-step active" id="step-1">
+                    <div class="step-header">
+                        <div class="step-title">Выберите тип сделки</div>
+                        <div class="step-subtitle">Какой тип услуги или товара вы продаете?</div>
+                    </div>
+                    
+                    <div class="deal-type-selector">
+                        <div class="deal-type-button active" onclick="selectDealType('product', this)">
+                            <div class="deal-type-icon">🛒</div>
+                            <div class="deal-type-name">Товар/Услуга</div>
+                            <div class="deal-type-desc">Продажа физических или цифровых товаров, услуг</div>
+                        </div>
+                        
+                        <div class="deal-type-button" onclick="selectDealType('telegram', this)">
+                            <div class="deal-type-icon">📱</div>
+                            <div class="deal-type-name">Telegram канал</div>
+                            <div class="deal-type-desc">Продажа или передача прав на Telegram канал/бот</div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label required">Название сделки</label>
+                        <input type="text" class="form-input" id="deal-title" placeholder="Например: iPhone 15 Pro Max 256GB" maxlength="100">
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button class="form-button secondary" onclick="exitCreateDealPage()">Отмена</button>
+                        <button class="form-button primary" onclick="nextStep(2)">Далее</button>
+                    </div>
+                </div>
+                
+                <!-- Шаг 2: Детали сделки -->
+                <div class="create-deal-step" id="step-2">
+                    <div class="step-header">
+                        <div class="step-title">Детали сделки</div>
+                        <div class="step-subtitle">Укажите подробности о товаре или услуге</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label required">Выберите кошелек для получения</label>
+                        <select class="form-select" id="deal-wallet">
+                            <option value="">Выберите кошелек...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label required" id="amount-label">Сумма сделки</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="number" class="form-input" id="deal-amount" placeholder="1000" min="1" max="1000000" style="flex: 2;">
+                            <span id="currency-display" style="flex: 1; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #667eea;">₽</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Дополнительная информация</label>
+                        <textarea class="form-textarea" id="deal-description" placeholder="Опишите подробности сделки, условия передачи товара/услуги, требования к покупателю..."></textarea>
+                        <div class="form-note">Необязательно, но рекомендуется для лучшего понимания сделки</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label required">Кто оплачивает комиссию сервиса?</label>
+                        <div class="commission-selector">
+                            <div class="commission-option active" onclick="selectCommission('seller', this)">Продавец</div>
+                            <div class="commission-option" onclick="selectCommission('buyer', this)">Покупатель</div>
+                        </div>
+                        <div class="form-note">Комиссия сервиса: 2% от суммы сделки</div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button class="form-button secondary" onclick="prevStep(1)">Назад</button>
+                        <button class="form-button primary" onclick="nextStep(3)">Далее</button>
+                    </div>
+                </div>
+                
+                <!-- Шаг 3: Подтверждение -->
+                <div class="create-deal-step" id="step-3">
+                    <div class="step-header">
+                        <div class="step-title">Подтверждение сделки</div>
+                        <div class="step-subtitle">Проверьте все данные перед созданием</div>
+                    </div>
+                    
+                    <div class="deal-info-card">
+                        <div class="deal-title" id="review-title"></div>
+                        <div class="deal-meta">
+                            <div class="deal-meta-item">
+                                <span>💼</span>
+                                <span id="review-type">Товар/Услуга</span>
+                            </div>
+                            <div class="deal-meta-item">
+                                <span>💰</span>
+                                <span id="review-wallet">Сбербанк •••• 5678</span>
+                            </div>
+                            <div class="deal-meta-item">
+                                <span>⚖️</span>
+                                <span id="review-commission">Комиссия: Продавец</span>
+                            </div>
+                        </div>
+                        
+                        <div class="deal-amount" id="review-amount">10,000 ₽</div>
+                        
+                        <div class="deal-details">
+                            <div class="deal-details-title">Описание</div>
+                            <div class="deal-details-content" id="review-description">
+                                Описание сделки не указано
+                            </div>
+                        </div>
+                        
+                        <div class="form-note" style="text-align: center; margin-top: 15px;">
+                            После создания сделки вы получите уникальную ссылку для покупателя
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button class="form-button secondary" onclick="prevStep(2)">Назад</button>
+                        <button class="form-button primary" onclick="createDeal()">Создать сделку</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Страница успешного создания сделки -->
+        <div class="page" id="deal-success-page">
+            <div class="header">
+                <button class="back-button" onclick="exitDealSuccessPage()">←</button>
+                <div class="app-title">Сделка создана!</div>
+                <div class="app-subtitle">Поделитесь ссылкой с покупателем</div>
+            </div>
+            
+            <div class="content-area">
+                <div class="success-card">
+                    <div class="success-icon">✅</div>
+                    <div class="success-title">Сделка успешно создана!</div>
+                    <div class="success-subtitle">Ваша сделка ожидает покупателя</div>
+                </div>
+                
+                <div class="deal-link-container">
+                    <div class="deal-link-title">Ссылка для покупателя</div>
+                    <div class="deal-link-box">
+                        <div class="deal-link" id="deal-success-link">
+                            https://t.me/slaymrkt_bot?start=deal_abc123
+                        </div>
+                        <button class="form-button primary" onclick="copyDealLink()">Копировать</button>
+                    </div>
+                    
+                    <div class="deal-code" id="deal-code">ABC123</div>
+                    
+                    <div style="font-size: 12px; color: #666; margin-top: 10px;">
+                        Отправьте эту ссылку или код покупателю. Когда он перейдет по ссылке и присоединится к сделке, вы получите уведомление.
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="action-button secondary" onclick="goToDeal()">
+                        <span>📋</span>
+                        Перейти к сделке
+                    </button>
+                    <button class="action-button primary" onclick="shareDealLink()">
+                        <span>📤</span>
+                        Поделиться ссылкой
+                    </button>
+                </div>
+                
+                <!-- Кнопка для Telegram бота -->
+                <div style="margin-top: 20px; text-align: center;">
+                    <div style="font-size: 14px; color: #666; margin-bottom: 10px;">
+                        Или управляйте сделкой через Telegram бота:
+                    </div>
+                    <a href="https://t.me/slaymrkt_deal_bot" target="_blank" class="form-button primary" style="display: inline-flex; align-items: center; gap: 10px; text-decoration: none;">
+                        <span>🤖</span>
+                        Открыть Telegram бота
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Страница сделки -->
+        <div class="page" id="deal-page">
+            <div class="header">
+                <button class="back-button" onclick="exitDealPage()">←</button>
+                <div class="app-title">Сделка</div>
+                <div class="app-subtitle" id="deal-status-subtitle">Ожидание покупателя</div>
+            </div>
+            
+            <div class="content-area">
+                <div class="deal-info-card">
+                    <div class="deal-title" id="current-deal-title">Продажа iPhone 15 Pro Max</div>
+                    <div class="deal-meta">
+                        <div class="deal-meta-item">
+                            <span>🆔</span>
+                            <span id="current-deal-code">ABC123</span>
+                        </div>
+                        <div class="deal-meta-item">
+                            <span>👤</span>
+                            <span id="current-deal-role">Вы: Продавец</span>
+                        </div>
+                        <div class="deal-meta-item">
+                            <span>📅</span>
+                            <span id="current-deal-date">15.01.2024</span>
+                        </div>
+                    </div>
+                    
+                    <div class="deal-amount" id="current-deal-amount">10,000 ₽</div>
+                    
+                    <div class="deal-details">
+                        <div class="deal-details-title">Детали сделки</div>
+                        <div class="deal-details-content" id="current-deal-description">
+                            Продажа нового iPhone 15 Pro Max 256GB в оригинальной упаковке.
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="deal-steps" id="deal-steps">
+                    <!-- Шаги сделки будут загружены динамически -->
+                </div>
+                
+                <div class="deal-actions" id="deal-actions">
+                    <!-- Кнопки действий будут загружены динамически -->
+                </div>
+                
+                <!-- Управление через Telegram бота -->
+                <div style="margin-top: 30px; padding: 20px; background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%); border-radius: 15px; text-align: center;">
+                    <div style="font-size: 16px; font-weight: bold; color: #333; margin-bottom: 10px;">
+                        🤖 Управление через Telegram бота
+                    </div>
+                    <div style="font-size: 14px; color: #666; margin-bottom: 15px;">
+                        Для подтверждения оплаты и управления сделкой используйте нашего Telegram бота
+                    </div>
+                    <a href="https://t.me/slaymrkt_deal_bot" target="_blank" class="form-button primary" style="display: inline-flex; align-items: center; gap: 10px; text-decoration: none;">
+                        <span>🤖</span>
+                        Открыть в Telegram
+                    </a>
+                    <button class="form-button secondary" onclick="copyTelegramBotLink()" style="margin-left: 10px;">
+                        <span>📋</span>
+                        Скопировать ссылку
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Страница завершения сделки -->
+        <div class="page" id="deal-complete-page">
+            <div class="header">
+                <button class="back-button" onclick="exitDealCompletePage()">←</button>
+                <div class="app-title">Сделка завершена</div>
+                <div class="app-subtitle">Оцените вашу сделку</div>
+            </div>
+            
+            <div class="content-area">
+                <div class="success-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <div class="success-icon">🎉</div>
+                    <div class="success-title">Сделка успешно завершена!</div>
+                    <div class="success-subtitle">Спасибо за использование SlayMRKT</div>
+                </div>
+                
+                <div class="rating-container">
+                    <div class="rating-title">Оцените сделку</div>
+                    <div class="rating-stars">
+                        <div class="rating-star" onclick="rateDeal(1)">★</div>
+                        <div class="rating-star" onclick="rateDeal(2)">★</div>
+                        <div class="rating-star" onclick="rateDeal(3)">★</div>
+                        <div class="rating-star" onclick="rateDeal(4)">★</div>
+                        <div class="rating-star" onclick="rateDeal(5)">★</div>
+                    </div>
+                    
+                    <textarea class="rating-feedback" placeholder="Оставьте отзыв о сделке (необязательно)..."></textarea>
+                    
+                    <div class="action-buttons">
+                        <button class="action-button primary" onclick="submitRating()">
+                            <span>⭐</span>
+                            Отправить оценку
+                        </button>
+                        <button class="action-button secondary" onclick="skipRating()">
+                            Пропустить оценку
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Страница информации о Telegram боте -->
+        <div class="page telegram-bot-page" id="telegram-bot-page">
+            <div class="header">
+                <button class="back-button" onclick="exitTelegramBotPage()">←</button>
+                <div class="app-title">Telegram бот</div>
+                <div class="app-subtitle">Управление сделками в Telegram</div>
+            </div>
+            
+            <div class="telegram-bot-header">
+                <div class="telegram-bot-title">🤖 SlayMRKT Deal Bot</div>
+                <div class="telegram-bot-subtitle">Управляйте сделками прямо в Telegram</div>
+            </div>
+            
+            <div class="content-area">
+                <div class="deal-info-card">
+                    <div class="deal-details-title">📋 Возможности бота:</div>
+                    <div class="deal-details-content">
+                        <div style="margin-bottom: 15px;">
+                            <strong>✅ Подтверждение оплаты</strong><br>
+                            Получайте уведомления о платежах и подтверждайте их одним нажатием
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <strong>📊 Управление сделками</strong><br>
+                            Просматривайте все активные сделки и их статусы
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <strong>🔔 Уведомления</strong><br>
+                            Получайте мгновенные уведомления о событиях в сделках
+                        </div>
+                        <div style="margin-bottom: 15px;">
+                            <strong>🛡️ Безопасность</strong><br>
+                            Все действия защищены двухфакторной аутентификацией
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 30px;">
+                    <div style="font-size: 16px; font-weight: bold; color: #333; margin-bottom: 15px;">
+                        Начать использовать бота:
+                    </div>
+                    
+                    <a href="https://t.me/slaymrkt_deal_bot" target="_blank" class="action-button primary" style="display: inline-flex; align-items: center; gap: 10px; text-decoration: none; max-width: 300px; margin: 0 auto;">
+                        <span>🤖</span>
+                        Открыть Telegram бота
+                    </a>
+                    
+                    <div style="margin-top: 20px;">
+                        <button class="form-button secondary" onclick="copyTelegramBotLink()">
+                            <span>📋</span>
+                            Скопировать ссылку на бота
+                        </button>
+                    </div>
+                    
+                    <div style="margin-top: 25px; padding: 15px; background: #f8f9fa; border-radius: 10px;">
+                        <div style="font-size: 14px; color: #666;">
+                            <strong>💡 Как подключить бота:</strong><br>
+                            1. Нажмите "Открыть Telegram бота"<br>
+                            2. Нажмите START в боте<br>
+                            3. Используйте команду /connect чтобы привязать к аккаунту<br>
+                            4. Получайте уведомления и управляйте сделками!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Данные приложения
+        const appData = {
+            userId: 'user_7x9y3z',
+            balance: 2450,
+            currentWalletId: null,
+            wallets: [
+                {
+                    id: 'wallet_1',
+                    name: 'Сбербанк',
+                    type: 'rub',
+                    number: '4276 3800 1234 5678',
+                    bank: 'Сбербанк',
+                    selected: true
+                },
+                {
+                    id: 'wallet_2',
+                    name: 'Тинькофф',
+                    type: 'rub',
+                    number: '5536 9138 9876 5432',
+                    bank: 'Тинькофф Банк',
+                    selected: false
+                },
+                {
+                    id: 'wallet_3',
+                    name: 'ПриватБанк',
+                    type: 'uah',
+                    number: '5168 7554 3210 9876',
+                    bank: 'ПриватБанк',
+                    selected: false
+                },
+                {
+                    id: 'wallet_4',
+                    name: 'TON Wallet',
+                    type: 'ton',
+                    address: 'UQDEG7xafqu4x7vMSQPaN4lvn_DCV46viz1Q11NRFbJrcD3V',
+                    selected: false
+                }
+            ],
+            activeDeals: [],
+            completedDeals: [],
+            telegramBotConnected: false
+        };
+
+        // Данные текущей сделки
+        let currentDeal = null;
+        let currentStep = 1;
+        let dealType = 'product';
+        let commissionPayer = 'seller';
+        let currentRating = 0;
+
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            updateCurrentWalletDisplay();
+            checkTelegramBotConnection();
+        });
+
+        // Загрузка из LocalStorage
+        function loadFromLocalStorage() {
+            const savedWallets = localStorage.getItem('slaymrkt_wallets');
+            const savedCurrentWallet = localStorage.getItem('slaymrkt_current_wallet');
+            const savedBalance = localStorage.getItem('slaymrkt_balance');
+            const savedActiveDeals = localStorage.getItem('slaymrkt_active_deals');
+            const savedCompletedDeals = localStorage.getItem('slaymrkt_completed_deals');
+            const savedBotConnected = localStorage.getItem('slaymrkt_bot_connected');
+            
+            if (savedWallets) {
+                appData.wallets = JSON.parse(savedWallets);
+            }
+            
+            if (savedCurrentWallet) {
+                appData.currentWalletId = savedCurrentWallet;
+            } else if (appData.wallets.length > 0) {
+                const defaultWallet = appData.wallets.find(w => w.selected) || appData.wallets[0];
+                appData.currentWalletId = defaultWallet.id;
+            }
+            
+            if (savedBalance) {
+                appData.balance = parseFloat(savedBalance);
+            }
+            
+            if (savedActiveDeals) {
+                appData.activeDeals = JSON.parse(savedActiveDeals);
+            }
+            
+            if (savedCompletedDeals) {
+                appData.completedDeals = JSON.parse(savedCompletedDeals);
+            }
+            
+            if (savedBotConnected) {
+                appData.telegramBotConnected = savedBotConnected === 'true';
+            }
+            
+            updateCurrentWalletDisplay();
+        }
+
+        // Сохранение в LocalStorage
+        function saveToLocalStorage() {
+            localStorage.setItem('slaymrkt_wallets', JSON.stringify(appData.wallets));
+            localStorage.setItem('slaymrkt_current_wallet', appData.currentWalletId);
+            localStorage.setItem('slaymrkt_balance', appData.balance.toString());
+            localStorage.setItem('slaymrkt_active_deals', JSON.stringify(appData.activeDeals));
+            localStorage.setItem('slaymrkt_completed_deals', JSON.stringify(appData.completedDeals));
+            localStorage.setItem('slaymrkt_bot_connected', appData.telegramBotConnected.toString());
+        }
+
+        // Проверка подключения к Telegram боту
+        function checkTelegramBotConnection() {
+            const botToken = localStorage.getItem('slaymrkt_telegram_token');
+            if (botToken) {
+                appData.telegramBotConnected = true;
+            }
+        }
+
+        // Навигация
+        function startCreateDeal() {
+            showPage('create-deal-page');
+            currentStep = 1;
+            updateStepDisplay();
+            loadWalletsForDeal();
+        }
+
+        function exitCreateDealPage() {
+            if (confirm('Вы уверены? Все введенные данные будут потеряны.')) {
+                showPage('main-page');
+            }
+        }
+
+        function exitDealSuccessPage() {
+            showPage('main-page');
+        }
+
+        function exitDealPage() {
+            showPage('main-page');
+        }
+
+        function exitDealCompletePage() {
+            showPage('main-page');
+        }
+
+        function openTelegramBot() {
+            showPage('telegram-bot-page');
+        }
+
+        function exitTelegramBotPage() {
+            showPage('main-page');
+        }
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            document.getElementById(pageId).classList.add('active');
+            document.querySelectorAll('.back-button').forEach(btn => {
+                btn.classList.toggle('visible', pageId !== 'main-page');
+            });
+        }
+
+        // Telegram бот функции
+        function copyTelegramBotLink() {
+            const botLink = 'https://t.me/slaymrkt_deal_bot';
+            navigator.clipboard.writeText(botLink).then(() => {
+                showNotification('Ссылка на Telegram бота скопирована!');
+            });
+        }
+
+        async function connectToTelegramBot() {
+            const connectionToken = generateToken();
+            localStorage.setItem('slaymrkt_telegram_token', connectionToken);
+            
+            try {
+                appData.telegramBotConnected = true;
+                saveToLocalStorage();
+                
+                showNotification('✅ Telegram бот подключен! Теперь вы будете получать уведомления в Telegram.');
+                
+                setTimeout(() => {
+                    alert('📱 Инструкция по использованию бота:\n\n' +
+                          '1. Перейдите в бота @slaymrkt_deal_bot\n' +
+                          '2. Введите команду /connect\n' +
+                          '3. Введите токен: ' + connectionToken + '\n\n' +
+                          'После этого вы сможете управлять сделками прямо из Telegram!');
+                }, 1000);
+            } catch (error) {
+                showNotification('Ошибка подключения к боту', 'error');
+                console.error('Ошибка подключения:', error);
+            }
+        }
+
+        function generateToken() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let token = '';
+            for (let i = 0; i < 8; i++) {
+                token += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return token;
+        }
+
+        // Создание сделки
+        function selectDealType(type, element) {
+            dealType = type;
+            document.querySelectorAll('.deal-type-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            element.classList.add('active');
+        }
+
+        function selectCommission(payer, element) {
+            commissionPayer = payer;
+            document.querySelectorAll('.commission-option').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            element.classList.add('active');
+        }
+
+        function nextStep(step) {
+            if (step === 2) {
+                const title = document.getElementById('deal-title').value.trim();
+                if (!title) {
+                    showNotification('Введите название сделки', 'error');
+                    return;
+                }
+            }
+            
+            if (step === 3) {
+                const wallet = document.getElementById('deal-wallet').value;
+                const amount = document.getElementById('deal-amount').value;
+                
+                if (!wallet) {
+                    showNotification('Выберите кошелек для получения', 'error');
+                    return;
+                }
+                
+                if (!amount || amount <= 0) {
+                    showNotification('Введите корректную сумму сделки', 'error');
+                    return;
+                }
+                
+                updateDealPreview();
+            }
+            
+            currentStep = step;
+            updateStepDisplay();
+        }
+
+        function prevStep(step) {
+            currentStep = step;
+            updateStepDisplay();
+        }
+
+        function updateStepDisplay() {
+            document.querySelectorAll('.create-deal-step').forEach(step => {
+                step.classList.remove('active');
+            });
+            document.getElementById(`step-${currentStep}`).classList.add('active');
+            document.getElementById('create-deal-subtitle').textContent = `Шаг ${currentStep} из 3`;
+        }
+
+        function loadWalletsForDeal() {
+            const select = document.getElementById('deal-wallet');
+            select.innerHTML = '<option value="">Выберите кошелек...</option>';
+            
+            appData.wallets.forEach(wallet => {
+                const option = document.createElement('option');
+                option.value = wallet.id;
+                
+                let walletName = wallet.name;
+                if (wallet.type === 'rub') walletName += ' (₽)';
+                else if (wallet.type === 'uah') walletName += ' (₴)';
+                else if (wallet.type === 'ton') walletName += ' (TON)';
+                
+                option.textContent = walletName;
+                option.selected = wallet.id === appData.currentWalletId;
+                select.appendChild(option);
+            });
+            
+            select.addEventListener('change', function() {
+                const selectedWallet = appData.wallets.find(w => w.id === this.value);
+                if (selectedWallet) {
+                    let currency = '₽';
+                    if (selectedWallet.type === 'uah') currency = '₴';
+                    else if (selectedWallet.type === 'ton') currency = 'TON';
+                    document.getElementById('currency-display').textContent = currency;
+                }
+            });
+            
+            const defaultWallet = appData.wallets.find(w => w.id === appData.currentWalletId) || appData.wallets[0];
+            if (defaultWallet) {
+                let currency = '₽';
+                if (defaultWallet.type === 'uah') currency = '₴';
+                else if (defaultWallet.type === 'ton') currency = 'TON';
+                document.getElementById('currency-display').textContent = currency;
+                select.value = defaultWallet.id;
+            }
+        }
+
+        function updateDealPreview() {
+            const title = document.getElementById('deal-title').value;
+            const walletId = document.getElementById('deal-wallet').value;
+            const amount = document.getElementById('deal-amount').value;
+            const description = document.getElementById('deal-description').value;
+            
+            const selectedWallet = appData.wallets.find(w => w.id === walletId);
+            let currency = '₽';
+            if (selectedWallet?.type === 'uah') currency = '₴';
+            else if (selectedWallet?.type === 'ton') currency = 'TON';
+            
+            document.getElementById('review-title').textContent = title;
+            document.getElementById('review-type').textContent = dealType === 'product' ? 'Товар/Услуга' : 'Telegram канал';
+            
+            if (selectedWallet) {
+                let walletDisplay = selectedWallet.name;
+                if (selectedWallet.number) {
+                    const last4 = selectedWallet.number.slice(-4);
+                    walletDisplay += ` •••• ${last4}`;
+                } else if (selectedWallet.address) {
+                    walletDisplay += ` (${selectedWallet.address.substring(0, 8)}...)`;
+                }
+                document.getElementById('review-wallet').textContent = walletDisplay;
+            }
+            
+            document.getElementById('review-commission').textContent = `Комиссия: ${commissionPayer === 'seller' ? 'Продавец' : 'Покупатель'}`;
+            document.getElementById('review-amount').textContent = `${parseInt(amount).toLocaleString()} ${currency}`;
+            document.getElementById('review-description').textContent = description || 'Описание сделки не указано';
+        }
+
+        function createDeal() {
+            const title = document.getElementById('deal-title').value.trim();
+            const walletId = document.getElementById('deal-wallet').value;
+            const amount = parseFloat(document.getElementById('deal-amount').value);
+            const description = document.getElementById('deal-description').value.trim();
+            
+            if (!title || !walletId || !amount || amount <= 0) {
+                showNotification('Заполните все обязательные поля', 'error');
+                return;
+            }
+            
+            const selectedWallet = appData.wallets.find(w => w.id === walletId);
+            let currency = '₽';
+            if (selectedWallet?.type === 'uah') currency = '₴';
+            else if (selectedWallet?.type === 'ton') currency = 'TON';
+            
+            const dealCode = generateDealCode();
+            const dealId = 'deal_' + Date.now();
+            
+            const newDeal = {
+                id: dealId,
+                code: dealCode,
+                title: title,
+                type: dealType,
+                walletId: walletId,
+                amount: amount,
+                currency: currency,
+                description: description,
+                commissionPayer: commissionPayer,
+                status: 'waiting_buyer',
+                steps: {
+                    waiting_buyer: { completed: true, active: true },
+                    waiting_payment: { completed: false, active: false },
+                    payment_received: { completed: false, active: false },
+                    service_delivered: { completed: false, active: false },
+                    deal_completed: { completed: false, active: false }
+                },
+                sellerId: appData.userId,
+                buyerId: null,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                telegramNotified: false
+            };
+            
+            currentDeal = newDeal;
+            appData.activeDeals.push(newDeal);
+            saveToLocalStorage();
+            
+            showDealSuccessPage(dealCode);
+        }
+
+        function generateDealCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function showDealSuccessPage(dealCode) {
+            const dealLink = `https://t.me/slaymrkt_bot?start=deal_${dealCode}`;
+            
+            document.getElementById('deal-success-link').textContent = dealLink;
+            document.getElementById('deal-code').textContent = dealCode;
+            
+            showPage('deal-success-page');
+            showNotification('Сделка успешно создана!');
+            
+            if (!appData.telegramBotConnected) {
+                setTimeout(() => {
+                    if (confirm('Хотите подключить Telegram бота для управления сделкой?')) {
+                        connectToTelegramBot();
+                    }
+                }, 1500);
+            }
+        }
+
+        function copyDealLink() {
+            const link = document.getElementById('deal-success-link').textContent;
+            navigator.clipboard.writeText(link).then(() => {
+                showNotification('Ссылка скопирована в буфер обмена!');
+            });
+        }
+
+        function shareDealLink() {
+            const link = document.getElementById('deal-success-link').textContent;
+            const message = `Привет! Приглашаю тебя в сделку на SlayMRKT.\n\nСсылка для присоединения: ${link}\n\nКод сделки: ${document.getElementById('deal-code').textContent}`;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Приглашение в сделку SlayMRKT',
+                    text: message,
+                    url: link
+                });
+            } else {
+                navigator.clipboard.writeText(message).then(() => {
+                    showNotification('Приглашение скопировано в буфер обмена!');
+                });
+            }
+        }
+
+        function goToDeal() {
+            if (currentDeal) {
+                showDealPage(currentDeal.id);
+            }
+        }
+
+        function showDealPage(dealId) {
+            const deal = appData.activeDeals.find(d => d.id === dealId) || currentDeal;
+            if (!deal) {
+                showNotification('Сделка не найдена', 'error');
+                return;
+            }
+            
+            currentDeal = deal;
+            
+            document.getElementById('current-deal-title').textContent = deal.title;
+            document.getElementById('current-deal-code').textContent = deal.code;
+            document.getElementById('current-deal-role').textContent = 'Вы: Продавец';
+            document.getElementById('current-deal-date').textContent = new Date(deal.createdAt).toLocaleDateString('ru-RU');
+            document.getElementById('current-deal-amount').textContent = `${deal.amount.toLocaleString()} ${deal.currency}`;
+            document.getElementById('current-deal-description').textContent = deal.description || 'Описание сделки не указано';
+            
+            let statusText = 'Ожидание покупателя';
+            if (deal.status === 'waiting_payment') statusText = 'Ожидание оплаты';
+            else if (deal.status === 'payment_received') statusText = 'Оплата получена';
+            else if (deal.status === 'service_delivered') statusText = 'Услуга оказана';
+            else if (deal.status === 'deal_completed') statusText = 'Сделка завершена';
+            document.getElementById('deal-status-subtitle').textContent = statusText;
+            
+            renderDealSteps(deal);
+            renderDealActions(deal);
+            
+            showPage('deal-page');
+        }
+
+        function renderDealSteps(deal) {
+            const stepsContainer = document.getElementById('deal-steps');
+            stepsContainer.innerHTML = '';
+            
+            const steps = [
+                {
+                    id: 'waiting_buyer',
+                    title: 'Ожидание покупателя',
+                    description: 'Ожидание, пока покупатель присоединится к сделке',
+                    active: deal.status === 'waiting_buyer'
+                },
+                {
+                    id: 'waiting_payment',
+                    title: 'Ожидание оплаты',
+                    description: 'Покупатель должен произвести оплату',
+                    active: deal.status === 'waiting_payment'
+                },
+                {
+                    id: 'payment_received',
+                    title: 'Оплата получена',
+                    description: 'Платеж получен и зарезервирован гарантом',
+                    active: deal.status === 'payment_received'
+                },
+                {
+                    id: 'service_delivered',
+                    title: 'Услуга оказана/Актив передан',
+                    description: 'Продавец подтверждает выполнение сделки',
+                    active: deal.status === 'service_delivered'
+                },
+                {
+                    id: 'deal_completed',
+                    title: 'Сделка завершена',
+                    description: 'Деньги переведены продавцу, сделка завершена',
+                    active: deal.status === 'deal_completed'
+                }
+            ];
+            
+            steps.forEach((step, index) => {
+                const isCompleted = deal.steps[step.id]?.completed || false;
+                const isActive = step.active;
+                
+                const stepElement = document.createElement('div');
+                stepElement.className = `deal-step ${isCompleted ? 'completed' : ''} ${isActive ? 'active' : ''}`;
+                
+                stepElement.innerHTML = `
+                    <div class="step-indicator">${index + 1}</div>
+                    <div class="step-content">
+                        <div class="step-title">${step.title}</div>
+                        <div class="step-description">${step.description}</div>
+                    </div>
+                    <div class="step-status">${isCompleted ? 'Завершено' : isActive ? 'Активно' : 'Ожидание'}</div>
+                    <div class="step-check">✓</div>
+                `;
+                
+                stepsContainer.appendChild(stepElement);
+            });
+        }
+
+        function renderDealActions(deal) {
+            const actionsContainer = document.getElementById('deal-actions');
+            actionsContainer.innerHTML = '';
+            
+            if (deal.status === 'waiting_buyer') {
+                actionsContainer.innerHTML = `
+                    <button class="deal-button primary" onclick="copyDealLinkForDeal('${deal.code}')">
+                        <span>📋</span>
+                        Копировать ссылку
+                    </button>
+                    <button class="deal-button secondary" onclick="testAddBuyer('${deal.id}')">
+                        <span>👤</span>
+                        Тест: Добавить покупателя
+                    </button>
+                `;
+            } else if (deal.status === 'waiting_payment') {
+                actionsContainer.innerHTML = `
+                    <button class="deal-button disabled">
+                        <span>⏳</span>
+                        Ожидание оплаты покупателем
+                    </button>
+                    <button class="deal-button primary" onclick="openTelegramBot();">
+                        <span>🤖</span>
+                        Управление через Telegram бота
+                    </button>
+                `;
+            } else if (deal.status === 'payment_received') {
+                actionsContainer.innerHTML = `
+                    <button class="deal-button success" onclick="confirmServiceDelivery('${deal.id}')">
+                        <span>✅</span>
+                        Подтвердить выполнение сделки
+                    </button>
+                `;
+            } else if (deal.status === 'service_delivered') {
+                actionsContainer.innerHTML = `
+                    <button class="deal-button disabled">
+                        <span>⏳</span>
+                        Ожидание подтверждения покупателя
+                    </button>
+                    <button class="deal-button primary" onclick="testBuyerConfirmation('${deal.id}')">
+                        <span>👤</span>
+                        Тест: Подтвердить получение
+                    </button>
+                `;
+            } else if (deal.status === 'deal_completed') {
+                actionsContainer.innerHTML = `
+                    <button class="deal-button success" onclick="completeDeal('${deal.id}')">
+                        <span>⭐</span>
+                        Оценить сделку
+                    </button>
+                `;
+            }
+        }
+
+        // Функции для тестирования
+        function testAddBuyer(dealId) {
+            const deal = appData.activeDeals.find(d => d.id === dealId);
+            if (deal && deal.status === 'waiting_buyer') {
+                deal.status = 'waiting_payment';
+                deal.steps.waiting_buyer.completed = true;
+                deal.steps.waiting_payment.active = true;
+                deal.buyerId = 'buyer_test_123';
+                deal.updatedAt = new Date().toISOString();
+                
+                saveToLocalStorage();
+                showDealPage(dealId);
+                showNotification('Покупатель добавлен! Сделка перешла в этап ожидания оплаты.');
+            }
+        }
+
+        function testConfirmPayment(dealId) {
+            const deal = appData.activeDeals.find(d => d.id === dealId);
+            if (deal && deal.status === 'waiting_payment') {
+                deal.status = 'payment_received';
+                deal.steps.waiting_payment.completed = true;
+                deal.steps.payment_received.active = true;
+                deal.updatedAt = new Date().toISOString();
+                
+                saveToLocalStorage();
+                showDealPage(dealId);
+                showNotification('Оплата подтверждена! Теперь подтвердите выполнение сделки.');
+            }
+        }
+
+        function confirmServiceDelivery(dealId) {
+            const deal = appData.activeDeals.find(d => d.id === dealId);
+            if (deal && deal.status === 'payment_received') {
+                if (confirm('Вы подтверждаете, что оказали услугу/передали товар покупателю?')) {
+                    deal.status = 'service_delivered';
+                    deal.steps.payment_received.completed = true;
+                    deal.steps.service_delivered.active = true;
+                    deal.updatedAt = new Date().toISOString();
+                    
+                    saveToLocalStorage();
+                    showDealPage(dealId);
+                    showNotification('Выполнение сделки подтверждено! Ожидание подтверждения покупателя.');
+                }
+            }
+        }
+
+        function testBuyerConfirmation(dealId) {
+            const deal = appData.activeDeals.find(d => d.id === dealId);
+            if (deal && deal.status === 'service_delivered') {
+                deal.status = 'deal_completed';
+                deal.steps.service_delivered.completed = true;
+                deal.steps.deal_completed.active = true;
+                deal.updatedAt = new Date().toISOString();
+                
+                const dealIndex = appData.activeDeals.findIndex(d => d.id === dealId);
+                if (dealIndex > -1) {
+                    const completedDeal = appData.activeDeals.splice(dealIndex, 1)[0];
+                    appData.completedDeals.push(completedDeal);
+                }
+                
+                saveToLocalStorage();
+                showDealPage(dealId);
+                showNotification('Покупатель подтвердил получение! Сделка завершена.');
+            }
+        }
+
+        function completeDeal(dealId) {
+            showPage('deal-complete-page');
+        }
+
+        function copyDealLinkForDeal(dealCode) {
+            const link = `https://t.me/slaymrkt_bot?start=deal_${dealCode}`;
+            navigator.clipboard.writeText(link).then(() => {
+                showNotification('Ссылка скопирована в буфер обмена!');
+            });
+        }
+
+        // Рейтинг сделки
+        function rateDeal(stars) {
+            currentRating = stars;
+            document.querySelectorAll('.rating-star').forEach((star, index) => {
+                if (index < stars) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+        }
+
+        function submitRating() {
+            if (currentRating === 0) {
+                showNotification('Выберите оценку', 'error');
+                return;
+            }
+            
+            const feedback = document.querySelector('.rating-feedback').value;
+            
+            if (currentDeal) {
+                currentDeal.rating = currentRating;
+                currentDeal.feedback = feedback;
+                saveToLocalStorage();
+            }
+            
+            showNotification(`Спасибо за оценку ${currentRating} звезд!`);
+            showPage('main-page');
+        }
+
+        function skipRating() {
+            showPage('main-page');
+        }
+
+        // Другие функции (заглушки)
+        function openWalletsPage() {
+            showNotification('Страница кошельков находится в разработке');
+        }
+
+        function openReferralPage() {
+            showNotification('Реферальная программа находится в разработке');
+        }
+
+        function openSafety() {
+            showNotification('Раздел безопасности находится в разработке');
+        }
+
+        function openActiveDeals() {
+            if (appData.activeDeals.length === 0) {
+                showNotification('У вас нет активных сделок', 'warning');
+                return;
+            }
+            
+            showNotification(`У вас ${appData.activeDeals.length} активных сделок`);
+        }
+
+        function openHistory() {
+            if (appData.completedDeals.length === 0) {
+                showNotification('У вас нет завершенных сделок', 'warning');
+                return;
+            }
+            
+            showNotification(`У вас ${appData.completedDeals.length} завершенных сделок`);
+        }
+
+        function contactSupport() {
+            alert('Поддержка SlayMRKT\n\nTelegram: @slaymrkt_support\nEmail: support@slaymrkt.com\nВремя работы: 24/7');
+        }
+
+        function updateCurrentWalletDisplay() {
+            const currentWallet = appData.wallets.find(w => w.id === appData.currentWalletId);
+            if (currentWallet) {
+                let displayName = currentWallet.name;
+                if (currentWallet.type === 'rub') displayName += ' (₽)';
+                else if (currentWallet.type === 'uah') displayName += ' (₴)';
+                else if (currentWallet.type === 'ton') displayName += ' (TON)';
+                
+                document.getElementById('current-wallet-name').textContent = displayName;
+            }
+            
+            document.getElementById('current-balance').textContent = `${appData.balance.toLocaleString()} ₽`;
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 10);
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        document.body.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
